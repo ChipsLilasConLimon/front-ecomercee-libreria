@@ -1,0 +1,122 @@
+<div class="cuenta-page">
+
+  <div class="cuenta-header">
+    <div class="avatar">{{ user()?.nombre?.charAt(0) }}{{ user()?.apellido?.charAt(0) }}</div>
+    <div class="cuenta-info">
+      <p class="greeting">Mi Cuenta</p>
+      <h1>{{ user()?.nombre }} {{ user()?.apellido }}</h1>
+    </div>
+    <button class="btn-edit-perfil" (click)="mostrarEditarPerfil()">Editar Perfil</button>
+  </div>
+
+  @if (mostrarFormPerfil()) {
+    <div class="editar-perfil-card">
+      <div class="editar-perfil-top">
+        <h3 class="editar-titulo">Editar Perfil</h3>
+        <button class="btn-cerrar-perfil" (click)="cancelarEditarPerfil()">✕</button>
+      </div>
+      <div class="editar-perfil-campos">
+        <div class="campo-group">
+          <label>Nombre</label>
+          <input type="text" placeholder="Tu nombre" [ngModel]="nombreEdit()" (ngModelChange)="nombreEdit.set($event)" name="nombreEdit" />
+        </div>
+        <div class="campo-group">
+          <label>Apellido</label>
+          <input type="text" placeholder="Tu apellido" [ngModel]="apellidoEdit()" (ngModelChange)="apellidoEdit.set($event)" name="apellidoEdit" />
+        </div>
+      </div>
+      <div class="editar-perfil-acciones">
+        <button class="btn-cancelar-perfil" (click)="cancelarEditarPerfil()">Cancelar</button>
+        <button class="btn-guardar-perfil" (click)="editarPerfil()">Guardar cambios</button>
+      </div>
+    </div>
+  }
+
+  <div class="cuenta-grid">
+
+    <section class="seccion-card">
+      <h2 class="seccion-titulo">Mis Pedidos</h2>
+
+      @if (pedidos().length > 0) {
+        <div class="pedidos-list">
+          @for (pedido of pedidos(); track pedido.id) {
+            <div class="pedido-card" [class.expandido]="pedidoExpandido() === pedido.id">
+              <div class="pedido-toggle" (click)="togglePedido(pedido)">
+                <div class="pedido-header-info">
+                  <div class="pedido-top">
+                    <span class="pedido-num">Pedido #{{ pedido.id }}</span>
+                    <span class="pedido-estado">{{ pedido.estatus }}</span>
+                  </div>
+                  <div class="pedido-bottom">
+                    <span class="pedido-fecha">{{ pedido.fecha_creacion | date:'dd/MM/yyyy' }}</span>
+                    <span class="pedido-total">${{ pedido.precio_total | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+                <span class="pedido-chevron">›</span>
+              </div>
+
+              @if (pedidoExpandido() === pedido.id) {
+                <section class="pedido-items">
+                  @for (item of (itemsPorPedido()[pedido.id] ?? []); track item.id) {
+                    <div class="item-card">
+                      <img class="item-img" [src]="item.url_imagen" [alt]="item.nombre_producto" />
+                      <div class="item-info">
+                        <span class="item-nombre">{{ item.nombre_producto }}</span>
+                        <span class="item-meta">Cant. {{ item.cantidad }} · ${{ item.precio | number:'1.2-2' }}</span>
+                      </div>
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty-text">No has realizado ningún pedido aún.</p>
+      }
+    </section>
+
+    <section class="seccion-card">
+      <h2 class="seccion-titulo">Mis Direcciones</h2>
+
+      @if (direcciones().length > 0) {
+        <div class="direcciones-list">
+          @for (direccion of direcciones(); track direccion.id) {
+            <div class="direccion-card">
+              <div class="dir-info">
+                <p class="dir-calle">{{ direccion.calle }}</p>
+                <p class="dir-detalle">{{ direccion.ciudad }}, {{ direccion.estado }} {{ direccion.codigo_postal }}</p>
+                <p class="dir-pais">{{ direccion.pais }}</p>
+              </div>
+              <button class="btn-eliminar-dir" (click)="eliminarDireccion(direccion.id)" title="Eliminar">✕</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty-text">No has agregado ninguna dirección aún.</p>
+      }
+
+      @if (!mostrarFormDireccion()) {
+        <button class="btn-agregar" (click)="agregarDireccion()">+ Agregar dirección</button>
+      } @else {
+        <form class="form-direccion" (ngSubmit)="guardarDireccion()">
+          <input type="text" placeholder="Calle y número" [(ngModel)]="nuevaDireccion.calle" name="calle" required />
+          <div class="form-row">
+            <input type="text" placeholder="Ciudad" [(ngModel)]="nuevaDireccion.ciudad" name="ciudad" required />
+            <input type="text" placeholder="Estado" [(ngModel)]="nuevaDireccion.estado" name="estado" required />
+          </div>
+          <div class="form-row">
+            <input type="number" placeholder="Código postal" [(ngModel)]="nuevaDireccion.codigo_postal" name="codigo_postal" required />
+            <input type="text" placeholder="País" [(ngModel)]="nuevaDireccion.pais" name="pais" required />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-guardar">Guardar</button>
+            <button type="button" class="btn-cancelar" (click)="cancelarDireccion()">Cancelar</button>
+          </div>
+        </form>
+      }
+    </section>
+
+  </div>
+
+</div>

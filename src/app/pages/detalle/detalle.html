@@ -1,0 +1,53 @@
+<div class="detalle-page">
+  <a routerLink="/catalog" class="back-link">← Volver al catálogo</a>
+
+  @if (loading()) {
+    <div class="loading-spinner">Cargando libro...</div>
+  } @else if (error()) {
+    <div class="error-msg">{{ error() }}</div>
+  } @else if (book()) {
+    <div class="detalle-container">
+      <div class="book-cover">
+        <img [src]="book()!.Url_imagen" [alt]="book()!.Titulo" />
+        <button class="fav-btn-detail" (click)="toggleFavorite()" [class.active]="isFavorite()">
+          {{ isFavorite() ? '❤️ En favoritos' : '🤍 Agregar a favoritos' }}
+        </button>
+      </div>
+
+      <div class="book-details">
+        <span class="categoria">{{ book()!.Categoria }}</span>
+        <h1>{{ book()!.Titulo }}</h1>
+        <p class="autor">por <strong>{{ book()!.Autor }}</strong></p>
+        <p class="descripcion">{{ book()!.Descripcion }}</p>
+
+        <div class="precio-section">
+          <span class="precio">${{ book()!.Precio | number:'1.2-2' }}</span>
+          <span class="stock" [class.sin-stock]="(book()!.Stock ?? 0) === 0">
+            @if ((book()!.Stock ?? 0) > 0) {
+              {{ book()!.Stock }} en stock
+            } @else {
+              Sin stock
+            }
+          </span>
+        </div>
+
+        @if ((book()!.Stock ?? 0) > 0) {
+          <div class="cantidad-selector">
+            <button (click)="decreaseQty()" [disabled]="quantity() <= 1">−</button>
+            <span>{{ quantity() }}</span>
+            <button (click)="increaseQty()" [disabled]="quantity() >= (book()!.Stock ?? 99)">+</button>
+          </div>
+
+          <button
+            class="btn-add-cart btn-primary"
+            (click)="addToCart()"
+            [disabled]="addingToCart()"
+          >
+            {{ addingToCart() ? 'Agregando...' : 'Agregar al carrito' }}
+          </button>
+          <p class="pago-info">Aceptamos tarjetas de crédito y débito en todas tus compras.</p>
+        }
+      </div>
+    </div>
+  }
+</div>

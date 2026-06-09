@@ -1,0 +1,52 @@
+<div class="catalog-page">
+  <div class="catalog-header">
+    <h1>{{ favoritesMode ? 'Mis Favoritos' : 'Catálogo de Libros' }}</h1>
+    @if (!loading()) {
+      <p>{{ total() }} {{ total() === 1 ? 'libro' : 'libros' }}</p>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="loading-spinner">Cargando libros...</div>
+  } @else if (error()) {
+    <div class="error-msg">{{ error() }}</div>
+  } @else if (books().length === 0) {
+    <div class="empty-state">
+      <p>{{ favoritesMode ? 'Aún no tienes favoritos.' : 'No se encontraron libros.' }}</p>
+      <a routerLink="/catalog" class="btn-primary">Explorar Catálogo</a>
+    </div>
+  } @else {
+    <div class="book-grid">
+      @for (book of books(); track book.Id) {
+        <div class="book-card" [routerLink]="['/book', book.Id]">
+          <div class="card-img-wrap">
+            <img [src]="book.Url_imagen" [alt]="book.Titulo" loading="lazy" />
+            <button
+              class="fav-btn"
+              [class.active]="isFavorite(book.Id)"
+              (click)="toggleFavorite($event, book)"
+              [title]="isFavorite(book.Id) ? 'Quitar de favoritos' : 'Agregar a favoritos'"
+            >
+              {{ isFavorite(book.Id) ? '❤️' : '🤍' }}
+            </button>
+          </div>
+          <div class="book-info">
+            <span class="categoria">{{ book.Categoria }}</span>
+            <h3>{{ book.Titulo }}</h3>
+            <p class="precio">${{ book.Precio | number:'1.2-2' }}</p>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (!favoritesMode && totalPages > 1) {
+      <div class="pagination">
+        <button (click)="goToPage(page() - 1)" [disabled]="page() === 1">‹ Anterior</button>
+        @for (p of pages; track p) {
+          <button (click)="goToPage(p)" [class.active]="p === page()">{{ p }}</button>
+        }
+        <button (click)="goToPage(page() + 1)" [disabled]="page() === totalPages">Siguiente ›</button>
+      </div>
+    }
+  }
+</div>

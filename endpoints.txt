@@ -1,0 +1,666 @@
+================================================================================
+  DOCUMENTACIÓN DE ENDPOINTS — back-ecommerce
+  Base URL: http://localhost:3000
+================================================================================
+
+AUTENTICACIÓN
+  Los endpoints marcados con [AUTH] requieren el header:
+  Authorization: Bearer <token>
+
+  El token se obtiene en POST /api/auth/login y expira en 1 hora.
+
+================================================================================
+  MÓDULO: AUTH  —  /api/auth
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/auth/register
+  Descripción : Registra un nuevo usuario.
+  Auth        : No requerida
+
+  Request Body:
+    {
+      "nombre":   "string (requerido)",
+      "apellido": "string (requerido)",
+      "correo":   "string (requerido)",
+      "password": "string (requerido)"
+    }
+
+  Response 201 — Éxito:
+    {
+      "message": "Usuario registrado con éxito.",
+      "userId": 1
+    }
+
+  Response 400 — Falta algún campo o el correo ya existe:
+    { "error": "El correo ya existe o datos inválidos." }
+    { "error": "Faltan datos requeridos." }
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/auth/login
+  Descripción : Inicia sesión y devuelve un JWT.
+  Auth        : No requerida
+
+  Request Body:
+    {
+      "correo":   "string (requerido)",
+      "password": "string (requerido)"
+    }
+
+  Response 200 — Éxito:
+    {
+      "token":    "eyJhbGci...",
+      "nombre":   "Juan",
+      "apellido": "Pérez"
+    }
+
+  Response 400 — Faltan campos:
+    { "error": "Faltan datos requeridos." }
+
+  Response 401 — Credenciales incorrectas:
+    { "error": "Credenciales inválidas." }
+
+────────────────────────────────────────────────────────────────────────────────
+PUT /api/auth/update
+  Descripción : Actualiza datos del usuario autenticado.
+  Auth        : [AUTH]
+
+  Request Body (al menos un campo):
+    {
+      "nombre":   "string (opcional)",
+      "apellido": "string (opcional)",
+      "correo":   "string (opcional)"
+    }
+
+  Response 200 — Éxito:
+    {
+      "message": "Usuario actualizado con éxito.",
+      "user": {
+        "Id":                1,
+        "Nombre_usuario":    "Juan",
+        "Apellido_usuario":  "Pérez",
+        "Correo_usuario":    "juan@mail.com"
+      }
+    }
+
+  Response 400 — Sin datos para actualizar:
+    { "error": "No se proporcionaron datos para actualizar." }
+
+  Response 404 — Usuario no encontrado:
+    { "error": "Usuario no encontrado." }
+
+
+================================================================================
+  MÓDULO: BOOKS  —  /api/books
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/books/catalog
+  Descripción : Devuelve el catálogo de libros con paginación.
+  Auth        : No requerida
+
+  Query Params (opcionales):
+    ?page=1        (default: 1)
+    ?limit=12      (default: 12)
+
+  Response 200 — Éxito:
+    {
+      "libros": [
+        {
+          "Id":               1,
+          "Titulo":           "El principito",
+          "Url_imagen":       "https://...",
+          "Open_library_key": "/works/OL...",
+          "Categoria_id":     2,
+          "Autor_id":         3,
+          "Descripcion":      "...",
+          "Categoria":        "Ficción",
+          "Precio":           199.99
+        }
+      ],
+      "total": "120"
+    }
+
+  Response 500:
+    { "error": "Error al obtener el catálogo." }
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/books/:id
+  Descripción : Devuelve un libro específico con todos sus datos.
+  Auth        : No requerida
+
+  Params:
+    :id  — ID numérico del libro
+
+  Response 200 — Éxito:
+    {
+      "Id":               1,
+      "Titulo":           "El principito",
+      "Url_imagen":       "https://...",
+      "Open_library_key": "/works/OL...",
+      "Categoria_id":     2,
+      "Autor_id":         3,
+      "Descripcion":      "...",
+      "Categoria":        "Ficción",
+      "Autor":            "Antoine de Saint-Exupéry",
+      "Precio":           199.99,
+      "Stock":            50
+    }
+
+  Response 400 — ID inválido:
+    { "error": "ID inválido." }
+
+  Response 404 — No encontrado:
+    { "error": "Libro no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/books/favorites
+  Descripción : Devuelve los libros favoritos del usuario autenticado.
+  Auth        : [AUTH]
+
+  Response 200 — Éxito:
+    [
+      {
+        "Id":           1,
+        "Titulo":       "El principito",
+        "Url_imagen":   "https://...",
+        "Categoria_id": 2,
+        "Autor_id":     3,
+        "Descripcion":  "...",
+        "Categoria":    "Ficción"
+      }
+    ]
+
+  Response 403 — Sin token:
+    { "error": "Acceso denegado." }
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/books/favorites
+  Descripción : Agrega un libro a los favoritos del usuario autenticado.
+  Auth        : [AUTH]
+
+  Request Body:
+    {
+      "libroId": 1
+    }
+
+  Response 200 — Éxito:
+    {
+      "message":   "Libro agregado a favoritos.",
+      "favoritos": [ ...lista actualizada de favoritos... ]
+    }
+
+  Response 400 — Faltan datos o libro ya en favoritos:
+    { "error": "Se requiere el ID del libro." }
+    { "error": "El libro ya está en favoritos o error al agregar." }
+
+  Response 403 — Sin token:
+    { "error": "Acceso denegado." }
+
+  Response 404 — Libro no existe:
+    { "error": "Libro no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+DELETE /api/books/favorites/:id
+  Descripción : Elimina un libro de los favoritos del usuario autenticado.
+  Auth        : [AUTH]
+
+  Params:
+    :id  — ID numérico del libro (no del registro de favorito)
+
+  Response 200 — Éxito:
+    [ ...lista actualizada de favoritos... ]
+
+  Response 400 — ID inválido:
+    { "error": "ID inválido." }
+
+  Response 403 — Sin token:
+    { "error": "Acceso denegado." }
+
+  Response 404 — Libro no estaba en favoritos:
+    { "error": "El libro no estaba en tus favoritos." }
+
+
+================================================================================
+  MÓDULO: DIRECCIONES  —  /api/addresses
+================================================================================
+  Todos los endpoints de este módulo requieren [AUTH].
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/addresses
+  Descripción : Devuelve todas las direcciones del usuario autenticado.
+
+  Response 200 — Éxito:
+    [
+      {
+        "id":            1,
+        "id_usuario":    1,
+        "calle":         "Av. Insurgentes 123",
+        "ciudad":        "Ciudad de México",
+        "estado":        "CDMX",
+        "codigo_postal": 06600,
+        "pais":          "México"
+      }
+    ]
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/addresses/:id
+  Descripción : Devuelve una dirección específica del usuario autenticado.
+
+  Params:
+    :id  — ID numérico de la dirección
+
+  Response 200 — Éxito:
+    {
+      "id":            1,
+      "id_usuario":    1,
+      "calle":         "Av. Insurgentes 123",
+      "ciudad":        "Ciudad de México",
+      "estado":        "CDMX",
+      "codigo_postal": 06600,
+      "pais":          "México"
+    }
+
+  Response 400 — ID inválido:
+    { "error": "ID inválido." }
+
+  Response 404 — No encontrada:
+    { "error": "Dirección no encontrada." }
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/addresses
+  Descripción : Crea una nueva dirección para el usuario autenticado.
+
+  Request Body:
+    {
+      "calle":         "string (requerido)",
+      "ciudad":        "string (requerido)",
+      "estado":        "string (requerido)",
+      "codigo_postal": "number (requerido)",
+      "pais":          "string (requerido)"
+    }
+
+  Response 201 — Éxito:
+    {
+      "message":     "Dirección creada con éxito.",
+      "direcciones": [ ...todas las direcciones del usuario... ]
+    }
+
+  Response 400 — Faltan campos:
+    { "error": "Faltan datos obligatorios." }
+
+────────────────────────────────────────────────────────────────────────────────
+PUT /api/addresses/:id
+  Descripción : Actualiza una dirección del usuario autenticado.
+
+  Params:
+    :id  — ID numérico de la dirección
+
+  Request Body (al menos un campo):
+    {
+      "calle":         "string (opcional)",
+      "ciudad":        "string (opcional)",
+      "estado":        "string (opcional)",
+      "codigo_postal": "number (opcional)",
+      "pais":          "string (opcional)"
+    }
+
+  Response 200 — Éxito:
+    {
+      "message":   "Dirección actualizada.",
+      "direccion": { ...dirección actualizada... }
+    }
+
+  Response 400 — ID inválido o sin datos:
+    { "error": "ID inválido." }
+    { "error": "No se proporcionaron datos para actualizar." }
+
+  Response 404 — No encontrada:
+    { "error": "Dirección no encontrada." }
+
+────────────────────────────────────────────────────────────────────────────────
+DELETE /api/addresses/:id
+  Descripción : Elimina una dirección del usuario autenticado.
+
+  Params:
+    :id  — ID numérico de la dirección
+
+  Response 200 — Éxito:
+    {
+      "message":     "Dirección con ID 1 eliminada.",
+      "direcciones": [ ...direcciones restantes... ]
+    }
+
+  Response 400 — ID inválido:
+    { "error": "ID inválido." }
+
+  Response 404 — No encontrada:
+    { "error": "Dirección no encontrada." }
+
+
+================================================================================
+  MÓDULO: CARRITO  —  /api/carrito
+================================================================================
+  Todos los endpoints de este módulo requieren [AUTH].
+  Solo puede existir un carrito activo por usuario a la vez.
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/carrito
+  Descripción : Crea un nuevo carrito de compras para el usuario.
+
+  Request Body: (ninguno)
+
+  Response 201 — Éxito:
+    {
+      "message": "Carrito creado con éxito.",
+      "carrito": {
+        "id":            1,
+        "id_usuario":    1,
+        "fecha_creacion": "2026-06-07T18:00:00.000Z",
+        "estatus":       "Activo",
+        "precio_total":  0,
+        "items":         []
+      }
+    }
+
+  Response 400 — Ya tiene un carrito activo:
+    { "error": "Ya tienes un carrito activo." }
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/carrito
+  Descripción : Devuelve el carrito activo del usuario con sus items.
+
+  Response 200 — Éxito:
+    {
+      "id":             1,
+      "id_usuario":     1,
+      "fecha_creacion": "2026-06-07T18:00:00.000Z",
+      "estatus":        "Activo",
+      "precio_total":   399.98,
+      "items": [
+        {
+          "id":              1,
+          "id_carrito":      1,
+          "id_producto":     5,
+          "cantidad":        2,
+          "precio_unitario": 199.99,
+          "precio_subtotal": 399.98
+        }
+      ]
+    }
+
+  Response 404 — Sin carrito activo:
+    { "error": "Carrito no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/carrito/exists
+  Descripción : Verifica si el usuario tiene un carrito activo.
+
+  Response 200 — Éxito:
+    { "exists": true }
+    { "exists": false }
+
+────────────────────────────────────────────────────────────────────────────────
+DELETE /api/carrito
+  Descripción : Elimina el carrito activo y todos sus items.
+
+  Response 200 — Éxito:
+    { "message": "Carrito eliminado." }
+
+  Response 404 — Sin carrito activo:
+    { "error": "Carrito no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/carrito/items
+  Descripción : Agrega un producto al carrito activo del usuario.
+                El precio se toma automáticamente del inventario.
+
+  Request Body:
+    {
+      "id_producto": 5,
+      "cantidad":    2
+    }
+
+  Response 201 — Éxito:
+    {
+      "message": "Item agregado al carrito.",
+      "carrito": { ...carrito con items actualizados... }
+    }
+
+  Response 400 — Faltan datos o stock insuficiente:
+    { "error": "Faltan datos: id_producto, cantidad." }
+    { "error": "Stock insuficiente." }
+
+  Response 404 — Carrito o producto no encontrado:
+    { "error": "Carrito no encontrado." }
+    { "error": "Producto no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+PUT /api/carrito/items/:id
+  Descripción : Actualiza la cantidad de un item del carrito.
+                Recalcula el subtotal y el total del carrito automáticamente.
+
+  Params:
+    :id  — ID del item en la tabla items_carrito
+
+  Request Body:
+    {
+      "cantidad": 3
+    }
+
+  Response 200 — Éxito:
+    {
+      "message": "Item actualizado.",
+      "item": {
+        "id":              1,
+        "id_carrito":      1,
+        "id_producto":     5,
+        "cantidad":        3,
+        "precio_unitario": 199.99,
+        "precio_subtotal": 599.97
+      }
+    }
+
+  Response 400 — ID inválido o sin cantidad:
+    { "error": "ID inválido." }
+    { "error": "Falta la cantidad." }
+
+  Response 404 — Item o carrito no encontrado:
+    { "error": "Item no encontrado." }
+    { "error": "Carrito no encontrado." }
+
+────────────────────────────────────────────────────────────────────────────────
+DELETE /api/carrito/items/:id
+  Descripción : Elimina un item del carrito.
+                NOTA: si era el último item, el carrito se elimina automáticamente.
+
+  Params:
+    :id  — ID del item en la tabla items_carrito
+
+  Response 200 — Éxito:
+    {
+      "message": "Item 1 eliminado del carrito.",
+      "carrito": { ...carrito actualizado o null si fue el último item... }
+    }
+
+  Response 400 — ID inválido:
+    { "error": "ID inválido." }
+
+  Response 404 — Item o carrito no encontrado:
+    { "error": "Item no encontrado." }
+    { "error": "Carrito no encontrado." }
+
+
+================================================================================
+  MÓDULO: ÓRDENES  —  /api/ordenes
+================================================================================
+  Todos los endpoints de este módulo requieren [AUTH].
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/ordenes
+  Descripción : Crea una nueva orden de compra.
+                Verifica que la dirección pertenezca al usuario autenticado.
+                El estatus se fija automáticamente en "Pagado".
+
+  Request Body:
+    {
+      "precio_total": 999.00,
+      "id_direccion": 3
+    }
+
+  Response 201 — Éxito:
+    {
+      "message": "Orden creada con éxito.",
+      "orden": {
+        "id":             7,
+        "id_usuario":     1,
+        "fecha_creacion": "2026-06-07T18:44:39.999Z",
+        "precio_total":   999.00,
+        "estatus":        "Pagado",
+        "id_direccion":   3,
+        "calle":          "Av. Insurgentes 123",
+        "ciudad":         "Ciudad de México",
+        "estado":         "CDMX",
+        "codigo_postal":  06600,
+        "pais":           "México"
+      }
+    }
+
+  Response 400 — Faltan campos:
+    { "error": "Faltan datos: precio_total, id_direccion." }
+
+  Response 404 — Dirección no pertenece al usuario o no existe:
+    { "error": "Dirección no encontrada." }
+
+────────────────────────────────────────────────────────────────────────────────
+POST /api/ordenes/items
+  Descripción : Agrega un item a una orden existente.
+                Descuenta el stock del inventario automáticamente.
+
+  Request Body:
+    {
+      "id_orden":    7,
+      "id_producto": 5,
+      "cantidad":    2,
+      "precio":      199.99
+    }
+
+  Response 201 — Éxito:
+    {
+      "message": "Item de orden creado con éxito.",
+      "item_orden": {
+        "id":          1,
+        "id_orden":    7,
+        "id_producto": 5,
+        "cantidad":    2,
+        "precio":      199.99
+      }
+    }
+
+  Response 400 — Faltan datos o stock insuficiente:
+    { "error": "Faltan datos requeridos." }
+    { "error": "Stock insuficiente." }
+
+  Response 404 — Producto no existe en inventario:
+    { "error": "Producto no encontrado en inventario." }
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/ordenes
+  Descripción : Devuelve todas las órdenes del usuario autenticado (sin items).
+
+  Response 200 — Éxito:
+    [
+      {
+        "id":             7,
+        "id_usuario":     1,
+        "fecha_creacion": "2026-06-07T18:44:39.999Z",
+        "precio_total":   999.00,
+        "estatus":        "Pagado",
+        "id_direccion":   3
+      }
+    ]
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/ordenes/with-items
+  Descripción : Devuelve todas las órdenes del usuario con sus items anidados.
+
+  Response 200 — Éxito:
+    [
+      {
+        "id":             7,
+        "id_usuario":     1,
+        "fecha_creacion": "2026-06-07T18:44:39.999Z",
+        "precio_total":   999.00,
+        "estatus":        "Pagado",
+        "id_direccion":   3,
+        "items": [
+          {
+            "id":          1,
+            "id_orden":    7,
+            "id_producto": 5,
+            "cantidad":    2,
+            "precio":      199.99
+          }
+        ]
+      }
+    ]
+
+────────────────────────────────────────────────────────────────────────────────
+GET /api/ordenes/:id_orden/items
+  Descripción : Devuelve los items de una orden específica del usuario.
+
+  Params:
+    :id_orden  — ID numérico de la orden
+
+  Response 200 — Éxito:
+    [
+      {
+        "id":          1,
+        "id_orden":    7,
+        "id_producto": 5,
+        "cantidad":    2,
+        "precio":      199.99
+      }
+    ]
+
+  Response 404 — Orden no encontrada o no pertenece al usuario:
+    { "error": "Orden no encontrada." }
+
+
+================================================================================
+  RESUMEN DE ENDPOINTS
+================================================================================
+
+  MÉTODO  URL                                AUTH   DESCRIPCIÓN
+  ──────  ─────────────────────────────────  ─────  ──────────────────────────────
+  POST    /api/auth/register                  No    Registrar usuario
+  POST    /api/auth/login                     No    Login (devuelve JWT)
+  PUT     /api/auth/update                    Sí    Actualizar datos del usuario
+
+  GET     /api/books/catalog                  No    Catálogo paginado (?page&limit)
+  GET     /api/books/favorites                Sí    Mis favoritos
+  POST    /api/books/favorites                Sí    Agregar a favoritos
+  DELETE  /api/books/favorites/:id            Sí    Quitar de favoritos
+  GET     /api/books/:id                      No    Detalle de un libro
+
+  GET     /api/addresses                      Sí    Mis direcciones
+  GET     /api/addresses/:id                  Sí    Una dirección específica
+  POST    /api/addresses                      Sí    Crear dirección
+  PUT     /api/addresses/:id                  Sí    Actualizar dirección
+  DELETE  /api/addresses/:id                  Sí    Eliminar dirección
+
+  POST    /api/carrito                        Sí    Crear carrito
+  GET     /api/carrito                        Sí    Ver carrito con items
+  GET     /api/carrito/exists                 Sí    ¿Tengo carrito activo?
+  DELETE  /api/carrito                        Sí    Eliminar carrito completo
+  POST    /api/carrito/items                  Sí    Agregar item al carrito
+  PUT     /api/carrito/items/:id              Sí    Actualizar cantidad de item
+  DELETE  /api/carrito/items/:id              Sí    Eliminar item del carrito
+
+  POST    /api/ordenes                        Sí    Crear orden
+  POST    /api/ordenes/items                  Sí    Agregar item a una orden
+  GET     /api/ordenes                        Sí    Mis órdenes (sin items)
+  GET     /api/ordenes/with-items             Sí    Mis órdenes con items
+  GET     /api/ordenes/:id_orden/items        Sí    Items de una orden específica
+
+================================================================================

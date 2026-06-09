@@ -1,0 +1,53 @@
+
+
+<section class="search-section">
+  <label for="nombre" class="search-label">¿Qué libro estás buscando?</label>
+  <div class="search-bar">
+    <input type="text" id="nombre" class="search-input" [(ngModel)]="nombre" placeholder="Nombre del titulo..." />
+    <button class="btn-buscar" (click)="buscar()">Buscar</button>
+  </div>
+
+  @if (resultados().length > 0) {
+    <div class="search-results">
+      <button class="btn-limpiar" (click)="limpiar()">✕ Limpiar resultados</button>
+      @for (book of resultados(); track book.Id) {
+        <div class="result-card" [routerLink]="['/book', book.Id]">
+          <img [src]="book.Url_imagen" [alt]="book.Titulo" loading="lazy" />
+          <div class="result-info">
+            <span class="result-titulo">{{ book.Titulo }}</span>
+            <span class="result-categoria">{{ book.Categoria }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="featured-section">
+  <h2>Libros Destacados</h2>
+
+  @if (loading()) {
+    <div class="loading">Cargando libros...</div>
+  } @else {
+    <div class="book-grid">
+      @for (book of featured(); track book.Id) {
+        <div class="book-card" [routerLink]="['/book', book.Id]">
+          <div class="card-img-wrap">
+            <img [src]="book.Url_imagen" [alt]="book.Titulo" loading="lazy" />
+            <button
+              class="fav-btn"
+              [class.active]="isFavorite(book.Id)"
+              (click)="toggleFavorite($event, book)"
+              [title]="isFavorite(book.Id) ? 'Quitar de favoritos' : 'Agregar a favoritos'"
+            >{{ isFavorite(book.Id) ? '❤️' : '🤍' }}</button>
+          </div>
+          <div class="book-info">
+            <span class="categoria">{{ book.Categoria }}</span>
+            <h3>{{ book.Titulo }}</h3>
+            <p class="precio">${{ book.Precio | number:'1.2-2' }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

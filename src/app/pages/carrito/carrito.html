@@ -1,0 +1,160 @@
+<div class="carrito-page">
+  <h1>Mi Carrito</h1>
+
+  @if (loading()) {
+    <div class="loading-spinner">Cargando carrito...</div>
+  } @else if (error()) {
+    <div class="error-msg">{{ error() }}</div>
+  } @else if (!cart() || cart()!.items.length === 0) {
+    <div class="empty-state">
+      <p>Tu carrito está vacío.</p>
+      <a routerLink="/catalog" class="btn-primary">Explorar Catálogo</a>
+    </div>
+  } @else if (!isProccedePay()) {
+
+    <div class="cart-layout">
+      <div class="cart-items">
+        @for (item of cart()!.items; track item.id) {
+          <div class="cart-item">
+            <img [src]="item.url_imagen" [alt]="item.titulo" class="item-cover">
+            <div class="item-info">
+              <span class="item-title">{{ item.titulo }}</span>
+              <span class="item-unit">${{ item.precio_unitario | number:'1.2-2' }} c/u</span>
+            </div>
+            <div class="item-controls">
+              <button (click)="updateQuantity(item, item.cantidad - 1)">−</button>
+              <span>{{ item.cantidad }}</span>
+              <button (click)="updateQuantity(item, item.cantidad + 1)">+</button>
+              <button class="btn-remove" (click)="removeItem(item)" title="Eliminar">
+                <img src="assets/images/basura-logo.png" alt="Eliminar" class="remove-icon" />
+              </button>
+            </div>
+            <span class="item-subtotal">${{ item.precio_subtotal | number:'1.2-2' }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="cart-summary">
+        <h2>Resumen</h2>
+        <div class="summary-row">
+          <span>Total</span>
+          <strong>${{ cart()!.precio_total | number:'1.2-2' }}</strong>
+        </div>
+        <button class="btn-primary btn-checkout" (click)="openPago()">Proceder al pago</button>
+        <button class="btn-clear" (click)="clearCart()">Vaciar carrito</button>
+      </div>
+    </div>
+
+  } @else {
+
+    <div class="pago-layout">
+
+      <div class="pago-left">
+
+        <div class="pago-section">
+          <h2 class="pago-titulo">Datos de la tarjeta</h2>
+          <div class="pago-fields">
+            <div class="field-group">
+              <label>Nombre en la tarjeta</label>
+              <input
+                type="text"
+                placeholder="Juan Pérez"
+                [(ngModel)]="pago.nombre"
+                name="nombre"
+              />
+            </div>
+            <div class="field-group">
+              <label>Número de tarjeta</label>
+              <input
+                type="text"
+                placeholder="0000 0000 0000 0000 00"
+                [(ngModel)]="pago.numero"
+                name="numero"
+                maxlength="18"
+              />
+            </div>
+            <div class="pago-row">
+              <div class="field-group">
+                <label>Vencimiento</label>
+                <input
+                  type="text"
+                  placeholder="MM/AA"
+                  [(ngModel)]="pago.vencimiento"
+                  name="vencimiento"
+                  maxlength="5"
+                />
+              </div>
+              <div class="field-group">
+                <label>CVV</label>
+                <input
+                  type="text"
+                  placeholder="123"
+                  [(ngModel)]="pago.cvv"
+                  name="cvv"
+                  maxlength="3"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pago-section">
+          <h2 class="pago-titulo">Dirección de envío</h2>
+          @if (direcciones().length === 0) {
+            <p class="sin-dir">
+              No tienes direcciones guardadas.
+              <a routerLink="/cuenta">Agrega una en tu cuenta</a>.
+            </p>
+          } @else {
+            <div class="dir-list">
+              @for (dir of direcciones(); track dir.id) {
+                <label class="dir-option" [class.selected]="selectedDireccionId() === dir.id">
+                  <input
+                    type="radio"
+                    name="direccion"
+                    [value]="dir.id"
+                    (change)="selectedDireccionId.set(dir.id)"
+                  />
+                  <div class="dir-texto">
+                    <span class="dir-calle">{{ dir.calle }}</span>
+                    <span class="dir-detalle">{{ dir.ciudad }}, {{ dir.estado }} {{ dir.codigo_postal }} — {{ dir.pais }}</span>
+                  </div>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+      </div>
+
+      <div class="pago-resumen">
+        <h2 class="pago-titulo">Resumen del pedido</h2>
+        <div class="resumen-items">
+          @for (item of cart()!.items; track item.id) {
+            <div class="resumen-item">
+              <span class="resumen-titulo">{{ item.titulo }} <em>x{{ item.cantidad }}</em></span>
+              <span class="resumen-precio">${{ item.precio_subtotal | number:'1.2-2' }}</span>
+            </div>
+          }
+        </div>
+        <div class="resumen-total">
+          <span>Total</span>
+          <strong>${{ cart()!.precio_total | number:'1.2-2' }}</strong>
+        </div>
+
+        <button
+          class="btn-primary btn-pagar"
+          [disabled]="!formCompleto || procesandoPago()"
+          (click)="checkout()"
+        >
+          {{ procesandoPago() ? 'Procesando...' : 'Confirmar pago' }}
+        </button>
+        <button class="btn-back" (click)="isProccedePay.set(false)">
+          ← Volver al carrito
+        </button>
+      </div>
+
+    </div>
+
+  }
+</div>

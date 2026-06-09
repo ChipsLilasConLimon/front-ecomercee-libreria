@@ -1,0 +1,40 @@
+.about-page {
+  max-width: 640px;
+  font-family: sans-serif;
+  background: var(--white);
+  border-radius: 8px;
+  padding: 2rem;
+  box-shadow: var(--shadow);
+
+  h1 {
+    font-size: 1.6rem;
+    color: var(--primary);
+    margin: 0 0 0.5rem;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    color: var(--primary);
+    margin: 2rem 0 0.75rem;
+  }
+
+  p {
+    color: var(--muted);
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+  }
+
+  ul {
+    padding-left: 1.25rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    li {
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+  }
+}

@@ -1,12 +1,19 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { NgClass } from '@angular/common';
+import { AuthService } from './services/auth.service';
+import { NotifyService } from './services/notify.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterModule, NgClass],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
 })
 export class App {
-  protected readonly title = signal('tienda-libros-ecommerce');
+  authService = inject(AuthService);
+  notify = inject(NotifyService);
+
+  logout() {
+    this.authService.logout();
+  }
 }
